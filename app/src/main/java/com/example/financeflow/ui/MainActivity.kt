@@ -1,24 +1,30 @@
-package com.example.financeflow
+package com.example.financeflow.ui
 
 import android.annotation.SuppressLint
 import android.app.DatePickerDialog
+import android.content.Intent
 import android.os.Bundle
+import android.widget.ArrayAdapter
 import android.widget.Button
 import android.widget.EditText
 import android.widget.RadioGroup
+import android.widget.Spinner
 import android.widget.Toast
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
-import com.google.firebase.database.FirebaseDatabase
+import com.example.financeflow.R
+import com.example.financeflow.Repositorio.TransacaoRepositorio
+import com.example.financeflow.model.Transacoes
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 
-
 class MainActivity : AppCompatActivity() {
+    private val repositorio = TransacaoRepositorio()
+
     @SuppressLint("DefaultLocale")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -35,6 +41,24 @@ class MainActivity : AppCompatActivity() {
         val etdata = findViewById<EditText>(R.id.etdata)
         val rgtipo = findViewById<RadioGroup>(R.id.rgtipo)
         val btsalvar = findViewById<Button>(R.id.btsalvar)
+        val btSair = findViewById<Button>(R.id.btSair)
+        val spCategoria = findViewById<Spinner>(R.id.spCategoria)
+        val categorias = arrayOf(
+            "Salário",
+            "Alimentação",
+            "Educação",
+            "C. de Crédito",
+            "Investimentos",
+            "Transporte",
+            "Lazer",
+            "Saúde",
+            "Moradia",
+            "Ganhos Extras",
+            "Outros"
+        )
+        val adapterSpinner =
+            ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, categorias)
+        spCategoria.adapter = adapterSpinner
 
         etdata.setOnClickListener {
             val c = Calendar.getInstance()
@@ -51,12 +75,18 @@ class MainActivity : AppCompatActivity() {
         }
 
         btsalvar.setOnClickListener {
-            val numero = (1..Long.MAX_VALUE).random()
-            val valor = etvalor.text.toString()
+            val numero = (1..9999).random()
+            val valor = etvalor.text.toString().replace(",", ".")
+            val valorNumerico = valor.toDoubleOrNull() ?: 0.0
+            if (valorNumerico <= 0) {
+                Toast.makeText(this, "Valor Inválido", Toast.LENGTH_LONG).show()
+                return@setOnClickListener
+            }
             val descricao = etdescricao.text.toString()
             val dataselecionada = etdata.text.toString()
             val tipodetransacao = rgtipo.checkedRadioButtonId
-// Aqui o ID (número) sai uma String (texto)
+
+
             val tipoString =
                 if (tipodetransacao == R.id.rbcredito) {
                     "Crédito"
@@ -64,42 +94,48 @@ class MainActivity : AppCompatActivity() {
                     "Débito"
                 }
 
-            //validação dos campos
-            if (valor.isNotEmpty() && descricao.isNotEmpty() && dataselecionada.isNotEmpty()) {
+            if (valor.isNotEmpty() && descricao.isNotEmpty() && dataselecionada.isNotEmpty() && tipodetransacao != -1) {
+
                 //pegar data e hora atual
                 val horaatual = Date()
                 val horaformatada =
                     SimpleDateFormat("HH:mm:ss", Locale.getDefault()).format(horaatual)
-
-                //salvar no firebase
-                val dados = mapOf(
-                    "01-NTransação" to numero,
-                    "02-Valor" to valor,
-                    "03-Descrição" to descricao,
-                    "04-Data" to dataselecionada,
-                    "05-Tipo" to tipoString,
-                    "06-Hora" to horaformatada
+                val categoriaSelecionada =
+                    spCategoria.selectedItem.toString()
+                val transacaoParaSalvar = Transacoes(
+                    numero = numero,
+                    valor = String.format("%.2f", valorNumerico).replace(".", ","),
+                    descricao = descricao,
+                    data = dataselecionada,
+                    tipo = tipoString,
+                    hora = horaformatada,
+                    categoria = categoriaSelecionada
                 )
-                val database = FirebaseDatabase.getInstance()
-                val transacoesRef = database.getReference("transacoes")
-                transacoesRef.push().setValue(dados).addOnSuccessListener {
-                    Toast.makeText(this, "Transação $numero salva com sucesso!", Toast.LENGTH_LONG)
-                        .show()
-                }.addOnFailureListener {
-                    Toast.makeText(this, "Erro:${it.message}", Toast.LENGTH_LONG).show()
+
+                repositorio.salvarTransacao(transacaoParaSalvar) { sucesso, mensagemErro ->
+                    if (sucesso) {
+                        Toast.makeText(this, "Salvo Com Sucesso!", Toast.LENGTH_LONG).show()
+                    } else {
+                        Toast.makeText(this, "Erro: $mensagemErro", Toast.LENGTH_LONG).show()
+                    }
                 }
                 //Limpar Tela
                 etvalor.text.clear()
                 etdescricao.text.clear()
                 etdata.text.clear()
-                rgtipo.clearCheck()
+                rgtipo.check(R.id.rbcredito)
+                spCategoria.setSelection(0)
             } else {
                 Toast.makeText(this, "Preencha Todos os Campos", Toast.LENGTH_LONG).show()
             }
         }
+
         btlistar.setOnClickListener {
-            val intent = android.content.Intent(this, extrato::class.java)
+            val intent = Intent(this@MainActivity, ExtratoActivity::class.java)
             startActivity(intent)
+        }
+        btSair.setOnClickListener {
+            finishAffinity()
         }
     }
 }

@@ -1,14 +1,16 @@
-package com.example.financeflow
+package com.example.financeflow.adapter
+
 import android.graphics.Color
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
 import androidx.recyclerview.widget.RecyclerView
-import android.graphics.ColorMatrixColorFilter
+import com.example.financeflow.R
+import com.example.financeflow.model.Transacoes
 
-class TransacaoAdapter(private val transacoes: List<Transacoes>) :
-    RecyclerView.Adapter<TransacaoAdapter.transacaoViewHolder>() {
+class TransacoesAdapter(private val transacoes: List<Transacoes>) :
+    RecyclerView.Adapter<TransacoesAdapter.transacaoViewHolder>() {
     class transacaoViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {
         val descricaoTextView: TextView = itemView.findViewById(R.id.tvdecricao_item)
         val tipoTextView: TextView = itemView.findViewById(R.id.tvtipo_item)
@@ -31,11 +33,10 @@ class TransacaoAdapter(private val transacoes: List<Transacoes>) :
         holder.dataTextView.text = transacaoAtual.data
         holder.horaTextView.text = transacaoAtual.hora
 
-        if (transacaoAtual.tipo=="Crédito"){
+        if (transacaoAtual.tipo == "Crédito") {
             holder.valorTextView.setTextColor(Color.BLUE)
             holder.tipoTextView.setTextColor(Color.BLUE)
-        }
-        else{
+        } else {
             holder.valorTextView.setTextColor(Color.RED)
             holder.tipoTextView.setTextColor(Color.RED)
         }

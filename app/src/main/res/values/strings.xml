@@ -1,3 +1,4 @@
 <resources>
-    <string name="app_name">Finance Flow</string>
+    <string name="app_name">FamFlow</string>
+    <string name="formato_saldo">R$ %.2f</string>
 </resources>
